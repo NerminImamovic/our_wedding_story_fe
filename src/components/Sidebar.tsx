@@ -165,9 +165,9 @@ export default function Sidebar() {
 
           {/* Legal footer */}
           <div className="px-5 pb-3 flex gap-3 text-xs text-charcoal-soft/60">
-            <a href="/privacy-policy" className="hover:text-gold-dark transition-colors">{t.privacy}</a>
+            <Link href="/privacy-policy" className="hover:text-gold-dark transition-colors">{t.privacy}</Link>
             <span>·</span>
-            <a href="/terms" className="hover:text-gold-dark transition-colors">{t.terms}</a>
+            <Link href="/terms" className="hover:text-gold-dark transition-colors">{t.terms}</Link>
             <span>·</span>
             <a href="mailto:support@our-wedding-story.com" className="hover:text-gold-dark transition-colors">{t.support}</a>
           </div>
