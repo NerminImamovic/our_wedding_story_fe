@@ -2,8 +2,11 @@
 // const BASE_URL = 'https://w4dw49ovhe.execute-api.us-east-1.amazonaws.com/dev';
 // export const BASE_URL = 'https://api.our-wedding-story.com'
 // export const BASE_URL = 'https://g6518yu33i.execute-api.us-east-1.amazonaws.com'
-export const BASE_URL = 'https://a8n60ygohd.execute-api.us-east-1.amazonaws.com'
 // export const BASE_URL = 'http://localhost:3001'
+
+export const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  'https://a8n60ygohd.execute-api.us-east-1.amazonaws.com';
 
 export const executeApiCall = async (endpoint: string, options: RequestInit = {}): Promise<any> => {
   try {
@@ -133,6 +136,17 @@ export const getPresignedUploadUrl = async ({
   
   return executeApiCall(url, options);
 }
+
+export const createCheckout = async (bearerToken: string): Promise<{ checkoutUrl: string } | undefined> => {
+  const url = `${BASE_URL}/create-checkout`;
+  return executeApiCall(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${bearerToken}`,
+    },
+  });
+};
 
 export const getAllImages = async (
   bearerToken: string,

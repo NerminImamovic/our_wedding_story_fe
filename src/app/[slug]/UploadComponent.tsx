@@ -13,8 +13,67 @@ import { uploadFileToS3WithRetry } from '@/api/s3PresingedClient'
 import { UploadQueue } from '@/utils/uploadQueue'
 import { validateFileSize, formatFileSize } from '@/utils/fileUtils'
 import ImageGalleryComponent from './ImageGalleryComponent'
+import LangToggle, { type Lang } from '@/components/LangToggle'
+
+const COPY = {
+  bs: {
+    loading: 'Učitavanje...',
+    unavailableTitle: 'Upload trenutno nije dostupan',
+    unavailableDesc: 'Mladenci još nisu aktivirali jednokratni paket za ovo vjenčanje. Pokušajte ponovo kasnije.',
+    welcome: 'Dobro došli na vjenčanje od',
+    shareMemories: 'Podijelite svoja sjećanja',
+    dragDrop: 'Prevucite i ispustite slike ili video ovdje',
+    or: 'ili',
+    browse: 'Odaberite fajlove',
+    formats: 'Podržani formati: JPG, PNG, GIF, MP4, HEIC',
+    maxSize: 'Max veličina: 100MB',
+    filesSelected: (n: number) => `${n} ${n === 1 ? 'fajl odabran' : 'fajlova odabrano'}`,
+    clearAll: 'Obriši sve',
+    totalSize: 'Ukupna veličina',
+    queue: 'Čeka',
+    uploading: 'Šalje se',
+    issuesFound: 'Pronađeni problemi:',
+    submit: 'Pošalji fotografije',
+    uploadingBtn: 'Šalje se...',
+    converting: 'Konvertovanje...',
+    complete: 'Uspješno poslano!',
+    previewEmpty: 'Odabrane slike/video će se pojaviti ovdje',
+    previewSub: 'Odaberite fajlove iz lijevog panela',
+    convertingMsg: 'Konvertovanje HEIC slika...',
+    convertingSub: 'Ovo može potrajati trenutak',
+  },
+  en: {
+    loading: 'Loading...',
+    unavailableTitle: 'Uploads not available',
+    unavailableDesc: "The couple hasn't activated their package for this wedding yet. Please try again later.",
+    welcome: 'Welcome to the wedding of',
+    shareMemories: 'Share your memories',
+    dragDrop: 'Drag and drop images or videos here',
+    or: 'or',
+    browse: 'Browse Files',
+    formats: 'Supports: JPG, PNG, GIF, MP4, HEIC',
+    maxSize: 'Max file size: 100MB',
+    filesSelected: (n: number) => `${n} ${n === 1 ? 'file' : 'files'} selected`,
+    clearAll: 'Clear all',
+    totalSize: 'Total size',
+    queue: 'Waiting',
+    uploading: 'Uploading',
+    issuesFound: 'Issues found:',
+    submit: 'Upload Files',
+    uploadingBtn: 'Uploading...',
+    converting: 'Converting...',
+    complete: 'Upload Complete!',
+    previewEmpty: 'Selected images/video will appear here',
+    previewSub: 'Select files from the left panel',
+    convertingMsg: 'Converting HEIC images...',
+    convertingSub: 'This may take a moment',
+  },
+}
 
 export default function UploadComponent({ slug, userId }: { slug: string, userId: string }) {
+  const [lang, setLang] = useState<Lang>('bs')
+  const t = COPY[lang]
+
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [previews, setPreviews] = useState<string[]>([])
   const [uploading, setUploading] = useState<boolean[]>([])
@@ -23,7 +82,7 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
   const [isClient, setIsClient] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [uploadComplete, setUploadComplete] = useState(false)
-  const [uploadQueue] = useState(() => new UploadQueue(3)) // Max 3 concurrent uploads
+  const [uploadQueue] = useState(() => new UploadQueue(3))
   const [fileErrors, setFileErrors] = useState<string[]>([])
 
   useEffect(() => {
@@ -263,24 +322,33 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
   }, [selectedFiles, isClient, slug, data?.token, uploadQueue])
 
   const isUploading = uploading.some(status => status)
+  const uploadsEnabled = data?.uploadsEnabled === true
 
   if (!isClient) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="w-16 h-16 border-4 border-t-4 border-t-transparent border-gold-400 rounded-full animate-spin"></div>
+        <div className="w-16 h-16 border-4 border-t-4 border-t-transparent border-gold-400 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (!isLoading && !uploadsEnabled) {
+    return (
+      <div className="min-h-screen bg-wedding-page flex items-center justify-center p-8 font-serif">
+        <div className="max-w-lg text-center rounded-2xl border border-gold/20 shadow-card bg-white p-10">
+          <div className="gold-divider-wide mb-6" />
+          <h2 className="font-display text-2xl text-wine mb-3">{t.unavailableTitle}</h2>
+          <p className="text-charcoal-soft">{t.unavailableDesc}</p>
+          <div className="mt-6 flex justify-center">
+            <LangToggle lang={lang} setLang={setLang} />
+          </div>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-white p-4 md:p-8 font-serif relative overflow-hidden">
-      {/* Decorative elements */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gold-300 to-transparent opacity-50"></div>
-      <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gold-300 to-transparent opacity-50"></div>
-      <div className="absolute top-20 right-10 w-40 h-40 border border-gold-200 rounded-full opacity-10"></div>
-      <div className="absolute bottom-20 left-10 w-60 h-60 border border-gold-200 rounded-full opacity-10"></div>
-      <div className="absolute top-1/3 left-1/4 w-32 h-32 border border-gold-200 rounded-full opacity-10"></div>
-      
+    <div className="min-h-screen bg-wedding-page p-4 md:p-8 font-serif relative overflow-hidden">
       <Toaster 
         position="top-center" 
         toastOptions={{
@@ -308,33 +376,29 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
           },
         }}
       />
+      {/* Language toggle */}
+      <div className="max-w-5xl mx-auto mb-3 flex justify-end">
+        <LangToggle lang={lang} setLang={setLang} />
+      </div>
+
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-5xl mx-auto bg-white rounded-xl shadow-lg p-6 md:p-8 overflow-hidden border border-gold-100 relative"
-        style={{
-          backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.03), rgba(255, 255, 255, 0) 70%)'
-        }}
+        className="max-w-5xl mx-auto bg-white rounded-2xl shadow-card p-6 md:p-8 overflow-hidden border border-gold/20 relative"
       >
-        {/* Gold corner accents */}
-        <div className="absolute top-0 left-0 w-16 h-16 border-t border-l border-gold-200"></div>
-        <div className="absolute top-0 right-0 w-16 h-16 border-t border-r border-gold-200"></div>
-        <div className="absolute bottom-0 left-0 w-16 h-16 border-b border-l border-gold-200"></div>
-        <div className="absolute bottom-0 right-0 w-16 h-16 border-b border-r border-gold-200"></div>
-        
         {isLoading ? (
           <div className="flex flex-col justify-center items-center h-60">
-            <div className="w-12 h-12 border-4 border-t-4 border-t-transparent border-gold-300 rounded-full animate-spin mb-4"></div>
-            <p className="text-gray-600 font-medium animate-pulse italic">Loading wedding details...</p>
+            <div className="w-12 h-12 border-4 border-t-4 border-t-transparent border-gold rounded-full animate-spin mb-4" />
+            <p className="text-charcoal-soft font-medium animate-pulse italic">{t.loading}</p>
           </div>
         ) : error ? (
-          <div className="text-center p-8 bg-rose-50 rounded-xl border border-rose-100">
-            <svg className="w-16 h-16 text-rose-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          <div className="text-center p-8 bg-rose-blush rounded-xl border border-rose/20">
+            <svg className="w-16 h-16 text-rose mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <h3 className="text-xl font-bold text-rose-700 mb-2">Something went wrong</h3>
-            <p className="text-rose-600">Failed to load wedding details. Please try again later.</p>
+            <h3 className="font-display text-xl text-wine mb-2">{lang === 'bs' ? 'Nešto je pošlo naopako' : 'Something went wrong'}</h3>
+            <p className="text-charcoal-soft">{lang === 'bs' ? 'Nije moguće učitati detalje o vjenčanju. Pokušajte ponovo.' : 'Failed to load wedding details. Please try again later.'}</p>
           </div>
         ) : data && (
           <motion.div 
@@ -370,10 +434,9 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                 initial={{ y: -20 }}
                 animate={{ y: 0 }}
                 transition={{ type: "spring", stiffness: 100, damping: 20 }}
-                className="text-3xl md:text-4xl font-light text-gray-800 mb-6 tracking-wider"
-                style={{ fontFamily: "'Cormorant Garamond', serif" }}
+                className="font-display text-3xl md:text-4xl text-wine mb-6 tracking-wider"
               >
-                Dobro došli na vjenčanje od <span className="font-medium text-gold-600">{data?.bride}</span> i <span className="font-medium text-gold-600">{data?.groom}</span>
+                {t.welcome} <span className="text-gold">{data?.bride}</span> i <span className="text-gold">{data?.groom}</span>
               </motion.h1>
               
               {data.coverImageUrl && (
@@ -399,9 +462,9 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
         )}
 
         <div className="mt-10 mb-4 flex items-center justify-center gap-4 w-full">
-          <div className="h-px bg-gradient-to-r from-white via-gold-200 to-white flex-grow max-w-xs"></div>
-          <p className="text-gray-500 font-light italic text-sm">Share your memories</p>
-          <div className="h-px bg-gradient-to-r from-white via-gold-200 to-white flex-grow max-w-xs"></div>
+          <div className="h-px bg-gradient-to-r from-white via-gold/30 to-white flex-grow max-w-xs" />
+          <p className="text-charcoal-soft font-light italic text-sm">{t.shareMemories}</p>
+          <div className="h-px bg-gradient-to-r from-white via-gold/30 to-white flex-grow max-w-xs" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mt-8">
@@ -439,13 +502,13 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                   </svg>
                 </motion.div>
-                <p className="text-center font-medium text-lg text-gray-700">Drag and drop images or videos here</p>
-                <p className="text-center text-gray-500 italic">or</p>
-                <button className="px-8 py-2.5 bg-white text-gold-700 rounded-full hover:bg-gold-50 transition-colors shadow-sm hover:shadow border border-gold-300 font-medium tracking-wide">
-                  Browse Files
+                <p className="text-center font-medium text-lg text-wine">{t.dragDrop}</p>
+                <p className="text-center text-charcoal-soft italic">{t.or}</p>
+                <button className="px-8 py-2.5 bg-white text-wine rounded-full hover:bg-gold-pale transition-colors shadow-sm hover:shadow border border-gold/30 font-medium tracking-wide">
+                  {t.browse}
                 </button>
-                <p className="text-xs text-gray-400 mt-4">Supports: JPG, PNG, GIF, MP4, HEIC</p>
-                <p className="text-xs text-gray-400">Max file size: 100MB</p>
+                <p className="text-xs text-charcoal-soft/60 mt-4">{t.formats}</p>
+                <p className="text-xs text-charcoal-soft/60">{t.maxSize}</p>
               </div>
               <input
                 type="file"
@@ -466,8 +529,8 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
               >
                 <div className="p-5 bg-white rounded-xl shadow-sm border border-gold-100">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-medium text-gray-700">
-                      {selectedFiles.length} {selectedFiles.length === 1 ? 'file' : 'files'} selected
+                    <p className="text-sm font-medium text-wine">
+                      {t.filesSelected(selectedFiles.length)}
                     </p>
                     {selectedFiles.length > 0 && !isUploading && !uploadComplete && (
                       <button 
@@ -477,38 +540,31 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                           setUploading([])
                           setUploadProgress([])
                           setFileErrors([])
-                          
-                          // Reset the file input element
                           if (isClient) {
                             const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
-                            if (fileInput) {
-                              fileInput.value = ''
-                            }
+                            if (fileInput) fileInput.value = ''
                           }
                         }}
-                        className="text-xs text-rose-400 hover:text-rose-600 transition-colors font-medium"
+                        className="text-xs text-rose hover:text-rose-deep transition-colors font-medium"
                       >
-                        Clear all
+                        {t.clearAll}
                       </button>
                     )}
                   </div>
-                  
-                  {/* File size info */}
-                  <div className="mb-3 text-xs text-gray-500">
-                    Total size: {formatFileSize(selectedFiles.reduce((total, file) => total + file.size, 0))}
+
+                  <div className="mb-3 text-xs text-charcoal-soft">
+                    {t.totalSize}: {formatFileSize(selectedFiles.reduce((total, file) => total + file.size, 0))}
                   </div>
-                  
-                  {/* Upload queue status */}
-                  <div className="mb-3 text-xs text-gray-500">
-                    Queue: {uploadQueue.getQueueLength()} files waiting, {uploadQueue.getRunningCount()} uploading
+
+                  <div className="mb-3 text-xs text-charcoal-soft">
+                    {t.queue}: {uploadQueue.getQueueLength()} · {t.uploading}: {uploadQueue.getRunningCount()}
                   </div>
-                  
-                  {/* File errors display */}
+
                   {fileErrors.length > 0 && (
-                    <div className="mb-3 p-2 bg-rose-50 border border-rose-200 rounded text-xs text-rose-700">
-                      <div className="font-medium mb-1">Issues found:</div>
+                    <div className="mb-3 p-2 bg-rose-blush border border-rose/20 rounded text-xs text-wine">
+                      <div className="font-medium mb-1">{t.issuesFound}</div>
                       {fileErrors.map((error, idx) => (
-                        <div key={idx} className="text-rose-600">• {error}</div>
+                        <div key={idx} className="text-rose-deep">• {error}</div>
                       ))}
                     </div>
                   )}
@@ -518,33 +574,32 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                     whileTap={{ scale: 0.98 }}
                     onClick={handleSubmit}
                     disabled={isUploading || converting || uploadComplete}
-                    className={`w-full py-3 px-4 rounded-xl 
-                      transition-all duration-300 shadow-sm font-medium tracking-wide
-                      ${uploadComplete 
-                        ? 'bg-gradient-to-r from-gray-200 to-gray-100 text-gray-800 border border-gray-200' 
-                        : 'bg-gradient-to-r from-gray-400 to-gray-300 border border-gray-300 hover:from-gray-500 hover:to-gray-400'
+                    className={`w-full py-3 px-4 rounded-xl font-medium tracking-wide transition-all duration-300
+                      ${uploadComplete
+                        ? 'bg-gold-pale border border-gold/30 text-wine'
+                        : 'btn-wedding'
                       }
                       disabled:opacity-70 disabled:cursor-not-allowed`}
                   >
                     {isUploading ? (
                       <div className="flex items-center justify-center">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
-                        <span className="animate-pulse">Uploading...</span>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-3" />
+                        <span className="animate-pulse">{t.uploadingBtn}</span>
                       </div>
                     ) : converting ? (
                       <div className="flex items-center justify-center">
-                        <div className="w-5 h-5 border-2 border-t-2 border-t-transparent border-white rounded-full animate-spin mr-2"></div>
-                        <span>Converting...</span>
+                        <div className="w-5 h-5 border-2 border-t-transparent border-white rounded-full animate-spin mr-2" />
+                        <span>{t.converting}</span>
                       </div>
                     ) : uploadComplete ? (
                       <div className="flex items-center justify-center">
-                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>Upload Complete!</span>
+                        <span>{t.complete}</span>
                       </div>
                     ) : (
-                      'Upload Files'
+                      t.submit
                     )}
                   </motion.button>
                 </div>
@@ -593,7 +648,7 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                         {uploading[index] && (
                           <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm rounded-xl z-20">
                             <div className="w-10 h-10 border-3 border-gold-300 border-t-3 border-t-transparent rounded-full animate-spin mb-2"></div>
-                            <p className="text-sm text-gray-600 animate-pulse">Uploading...</p>
+                            <p className="text-sm text-charcoal-soft animate-pulse">{t.uploadingBtn}</p>
                             {uploadProgress[index] > 0 && uploadProgress[index] < 100 && (
                               <div className="w-16 h-1 bg-gray-200 rounded-full overflow-hidden mt-2">
                                 <div 
@@ -655,8 +710,8 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                   className="absolute inset-0 flex flex-col items-center justify-center bg-white/90 rounded-xl z-10 backdrop-blur-sm border border-gold-100"
                 >
                   <div className="w-16 h-16 border-3 border-t-3 border-t-transparent border-gold-300 rounded-full animate-spin mb-4"></div>
-                  <p className="text-gray-700 font-medium text-lg">Converting HEIC images...</p>
-                  <p className="text-gray-500 text-sm mt-2 italic">This may take a moment</p>
+                  <p className="text-wine font-medium text-lg">{t.convertingMsg}</p>
+                  <p className="text-charcoal-soft text-sm mt-2 italic">{t.convertingSub}</p>
                   <div className="mt-4 w-48 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <motion.div 
                       className="h-full bg-gradient-to-r from-gold-200 to-gold-400 rounded-full"
@@ -676,12 +731,8 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
                   <svg className="w-16 h-16 text-gold-200 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                   </svg>
-                  <p className="text-gray-600 text-center font-medium">
-                    Označene slike/video će se pojaviti ovdje
-                  </p>
-                  <p className="text-gray-400 text-center text-sm mt-2 italic">
-                    Select files from the left panel
-                  </p>
+                  <p className="text-charcoal-soft text-center font-medium">{t.previewEmpty}</p>
+                  <p className="text-charcoal-soft/60 text-center text-sm mt-2 italic">{t.previewSub}</p>
                 </motion.div>
               )}
             </div>
@@ -696,14 +747,10 @@ export default function UploadComponent({ slug, userId }: { slug: string, userId
           transition={{ delay: 0.5 }}
           className="text-center mt-12 flex flex-col items-center"
         >
-          <div className="flex items-center justify-center gap-4 w-full mb-3">
-            <div className="h-px bg-gradient-to-r from-white via-gold-200 to-white flex-grow max-w-xs"></div>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-gold-300">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor" opacity="0.5" />
-            </svg>
-            <div className="h-px bg-gradient-to-r from-white via-gold-200 to-white flex-grow max-w-xs"></div>
-          </div>
-          <p className="text-gray-500 text-sm italic">{data?.welcomeMessage || ''}</p>
+          <div className="gold-divider-wide mb-3" />
+          {data?.welcomeMessage && (
+            <p className="text-charcoal-soft text-sm italic">{data.welcomeMessage}</p>
+          )}
         </motion.div>
       </motion.div>
     </div>

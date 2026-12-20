@@ -9,6 +9,38 @@ import { useAuth } from '@clerk/nextjs'
 import AuthenticatedLayout from '@/components/AuthenticatedLayout'
 import { toast, Toaster } from 'react-hot-toast'
 import JSZip from 'jszip'
+import { useLang } from '@/contexts/LangContext'
+
+const COPY = {
+  bs: {
+    title: 'Galerija',
+    countLabel: (count: number, page: number, total: number) =>
+      `Ukupno ${count} fotografija — stranica ${page} od ${total}`,
+    allPhotos: 'Sve uploadovane fotografije',
+    loading: 'Učitavanje slika...',
+    error: 'Greška pri učitavanju slika',
+    emptyTitle: 'Galerija je prazna',
+    emptyDesc: 'Gosti još nisu uploadovali fotografije.',
+    exportBtn: (n: number) => `Preuzmi sve (${n})`,
+    exporting: 'Exportovanje...',
+    prev: '« Prethodna',
+    next: 'Sljedeća »',
+  },
+  en: {
+    title: 'Gallery',
+    countLabel: (count: number, page: number, total: number) =>
+      `${count} photos total — page ${page} of ${total}`,
+    allPhotos: 'All uploaded photos',
+    loading: 'Loading photos...',
+    error: 'Failed to load photos',
+    emptyTitle: 'Gallery is empty',
+    emptyDesc: 'No photos have been uploaded yet.',
+    exportBtn: (n: number) => `Download all (${n})`,
+    exporting: 'Exporting...',
+    prev: '« Previous',
+    next: 'Next »',
+  },
+}
 
 interface ImageItem {
   key: string
@@ -32,6 +64,8 @@ export default function GalleryPage() {
   const [limit] = useState(20)
   const [isExporting, setIsExporting] = useState(false)
   const { getToken } = useAuth()
+  const { lang } = useLang()
+  const t = COPY[lang]
 
   const { data, error, isLoading } = useQuery({
     queryKey: ['allImages', currentPage, limit],
@@ -172,8 +206,8 @@ export default function GalleryPage() {
     return (
       <AuthenticatedLayout>
         <div className="w-full h-64 flex items-center justify-center">
-          <div className="w-10 h-10 border-3 border-purple-600 border-t-3 border-t-transparent rounded-full animate-spin"></div>
-          <p className="ml-3 text-gray-600">Učitavanje slika...</p>
+          <div className="w-10 h-10 border-4 border-gold/30 border-t-gold rounded-full animate-spin" />
+          <p className="ml-3 text-charcoal-soft">{t.loading}</p>
         </div>
       </AuthenticatedLayout>
     )
@@ -182,8 +216,8 @@ export default function GalleryPage() {
   if (error) {
     return (
       <AuthenticatedLayout>
-        <div className="w-full p-6 bg-red-50 rounded-lg text-center">
-          <p className="text-red-600">Greška pri učitavanju slika</p>
+        <div className="w-full p-6 bg-rose-blush border border-rose/20 rounded-xl text-center">
+          <p className="text-wine">{t.error}</p>
         </div>
       </AuthenticatedLayout>
     )
@@ -192,8 +226,9 @@ export default function GalleryPage() {
   if (!displayImages || displayImages.length === 0) {
     return (
       <AuthenticatedLayout>
-        <div className="w-full p-8 bg-gray-50 rounded-lg text-center">
-          <p className="text-gray-500">Nema uploadovanih slika</p>
+        <div className="w-full p-10 bg-gold-pale/30 border border-gold/15 rounded-2xl text-center">
+          <p className="font-display text-wine text-xl mb-1">{t.emptyTitle}</p>
+          <p className="text-charcoal-soft text-sm">{t.emptyDesc}</p>
         </div>
       </AuthenticatedLayout>
     )
@@ -201,60 +236,57 @@ export default function GalleryPage() {
 
   return (
     <AuthenticatedLayout>
-      <Toaster 
+      <Toaster
         position="top-center"
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#FFFFFF',
-            color: '#4A4A4A',
-            borderRadius: '10px',
-            padding: '16px',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+            background: '#FFFCF8',
+            color: '#3D2E2E',
+            borderRadius: '12px',
+            padding: '14px 18px',
+            border: '1px solid rgba(201,169,98,0.2)',
+            fontFamily: 'serif',
           },
           success: {
-            iconTheme: {
-              primary: '#8B5CF6',
-              secondary: '#FFFFFF',
-            },
+            iconTheme: { primary: '#C9A962', secondary: '#FFFCF8' },
           },
         }}
       />
-      
+
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">Galerija</h1>
-              <p className="text-gray-600">
-                {pagination 
-                  ? `Ukupno ${pagination.totalCount} slika - Stranica ${pagination.page} od ${pagination.totalPages}`
-                  : 'Sve uploadovane slike'
+              <h1 className="font-display text-3xl text-wine mb-1">{t.title}</h1>
+              <p className="text-charcoal-soft text-sm">
+                {pagination
+                  ? t.countLabel(pagination.totalCount, pagination.page, pagination.totalPages)
+                  : t.allPhotos
                 }
               </p>
             </div>
-            
-            {/* Export All Button */}
+
             {pagination && pagination.totalCount > 0 && (
               <button
                 onClick={exportAllAsZip}
                 disabled={isExporting}
-                className="px-5 py-2.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 disabled:from-gray-400 disabled:to-gray-400 disabled:cursor-not-allowed transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+                className="btn-wedding flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isExporting ? (
                   <>
                     <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
-                    Exportovanje...
+                    {t.exporting}
                   </>
                 ) : (
                   <>
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    Preuzmi sve ({pagination.totalCount})
+                    {t.exportBtn(pagination.totalCount)}
                   </>
                 )}
               </button>
@@ -268,7 +300,7 @@ export default function GalleryPage() {
               key={image.key}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="relative aspect-square group overflow-hidden rounded-lg shadow-md border border-gray-200 hover:shadow-xl transition-all duration-300 cursor-pointer"
+              className="relative aspect-square group overflow-hidden rounded-xl shadow-soft border border-gold/15 hover:border-gold/40 hover:shadow-gold transition-all duration-300 cursor-pointer"
               onClick={() => setSelectedImage(image)}
             >
               <Image
@@ -292,44 +324,37 @@ export default function GalleryPage() {
             <button
               onClick={() => setCurrentPage(1)}
               disabled={!pagination.hasPrevPage}
-              className="px-3 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 py-2 rounded-lg bg-cream-50 border border-gold/20 text-charcoal-soft hover:bg-gold-pale/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
             >
               ««
             </button>
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={!pagination.hasPrevPage}
-              className="px-4 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-4 py-2 rounded-lg bg-cream-50 border border-gold/20 text-charcoal-soft hover:bg-gold-pale/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
             >
-              « Prethodna
+              {t.prev}
             </button>
-            
+
             <div className="flex items-center gap-2">
               {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
-                .filter(page => {
-                  // Show first page, last page, current page, and pages around current
-                  return (
-                    page === 1 ||
-                    page === pagination.totalPages ||
-                    Math.abs(page - pagination.page) <= 1
-                  )
-                })
+                .filter(page =>
+                  page === 1 ||
+                  page === pagination.totalPages ||
+                  Math.abs(page - pagination.page) <= 1
+                )
                 .map((page, index, array) => {
-                  // Add ellipsis if there's a gap
                   const prevPage = array[index - 1]
                   const showEllipsis = prevPage && page - prevPage > 1
-
                   return (
                     <div key={page} className="flex items-center gap-2">
-                      {showEllipsis && (
-                        <span className="px-2 text-gray-500">...</span>
-                      )}
+                      {showEllipsis && <span className="px-1 text-charcoal-soft/40 text-sm">…</span>}
                       <button
                         onClick={() => setCurrentPage(page)}
-                        className={`px-4 py-2 rounded-lg transition-all ${
+                        className={`px-4 py-2 rounded-lg text-sm transition-all ${
                           page === pagination.page
-                            ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md'
-                            : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                            ? 'bg-wine text-white shadow-soft'
+                            : 'bg-cream-50 border border-gold/20 text-charcoal-soft hover:bg-gold-pale/50'
                         }`}
                       >
                         {page}
@@ -342,14 +367,14 @@ export default function GalleryPage() {
             <button
               onClick={() => setCurrentPage(prev => prev + 1)}
               disabled={!pagination.hasNextPage}
-              className="px-4 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-4 py-2 rounded-lg bg-cream-50 border border-gold/20 text-charcoal-soft hover:bg-gold-pale/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
             >
-              Sljedeća »
+              {t.next}
             </button>
             <button
               onClick={() => setCurrentPage(pagination.totalPages)}
               disabled={!pagination.hasNextPage}
-              className="px-3 py-2 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="px-3 py-2 rounded-lg bg-cream-50 border border-gold/20 text-charcoal-soft hover:bg-gold-pale/50 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
             >
               »»
             </button>

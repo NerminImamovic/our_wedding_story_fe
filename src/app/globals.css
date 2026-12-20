@@ -3,19 +3,77 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #fffcf8;
+  --foreground: #3d2e2e;
+  --gold: #c9a962;
+  --gold-light: #e8d5b0;
+  --gold-dark: #9a7844;
+  --rose-blush: #f9eeea;
+  --rose-dusty: #c49090;
+  --rose-deep: #9e6b6b;
+  --wine: #6b4c4f;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  .btn-wedding {
+    @apply inline-flex items-center justify-center rounded-full bg-wedding-gold px-8 py-3.5 text-sm font-semibold text-white shadow-gold transition-all duration-200 hover:brightness-105 hover:-translate-y-0.5;
+  }
+
+  .btn-wedding-outline {
+    @apply inline-flex items-center justify-center rounded-full border-2 border-gold/40 bg-white/80 px-8 py-3.5 text-sm font-medium text-gold-dark transition-all duration-200 hover:border-gold hover:bg-gold-pale;
+  }
+
+  .gold-divider {
+    @apply h-px w-16 mx-auto bg-gradient-to-r from-transparent via-gold to-transparent;
+  }
+
+  .gold-divider-wide {
+    @apply h-px w-24 mx-auto bg-gradient-to-r from-transparent via-gold-light to-transparent;
+  }
+
+  .section-label {
+    @apply text-xs uppercase tracking-[0.2em] text-gold-dark font-semibold;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .legal-prose p + p {
+    margin-top: 0.75rem;
+  }
+
+  .legal-prose ul {
+    list-style-type: disc;
+    padding-left: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .legal-prose ul li + li {
+    margin-top: 0.375rem;
+  }
+
+  .legal-prose strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  .legal-prose a {
+    color: var(--rose-deep);
+    text-underline-offset: 2px;
+    transition: color 0.15s;
+  }
+
+  .legal-prose a:hover {
+    color: var(--gold-dark);
+    text-decoration: underline;
+  }
 }

@@ -1,5 +1,6 @@
 'use server'
 
+import { BASE_URL } from '@/api/apiClient'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { revalidatePath } from 'next/cache'
@@ -34,8 +35,21 @@ export async function uploadCoverImage(formData: FormData) {
   }
 }
 
+async function assertUploadsEnabled(slug: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/wedding-details?slug=${encodeURIComponent(slug)}`);
+  if (!res.ok) {
+    throw new Error('Wedding not found');
+  }
+  const data = await res.json();
+  if (data.uploadsEnabled !== true) {
+    throw new Error('Guest uploads are not enabled for this wedding');
+  }
+}
+
 export async function uploadImages({ slug, formData, userId }: { slug: string, formData: FormData, userId?: string }) {
   try {
+    await assertUploadsEnabled(slug);
+
     const files = formData.getAll('files') as File[]
     const uploadPromises = files.map(async (file) => {
       const bytes = await file.arrayBuffer()
@@ -78,6 +92,8 @@ export async function getPresignedUploadUrl({
   userId: string,
 }) {
   try {
+    await assertUploadsEnabled(prefix);
+
     const key = `${prefix}/${userId}/${Date.now()}-${fileName}`;
 
     // `1746492691952-c7ccbbcb92ec86b87806ec9a6d124d1d-OWS_USER_ID_36707557-6568-40c8-a208-42302ec28b8e/1746492676048-DSC_6346.jpg`
