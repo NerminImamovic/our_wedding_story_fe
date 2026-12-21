@@ -94,7 +94,7 @@ export default function PaymentGate({ children }: PaymentGateProps) {
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not authenticated');
-      return getMyWeddingDetails({ email }, token);
+      return getMyWeddingDetails(token);
     },
     enabled: isLoaded && isSignedIn && !!email,
   });

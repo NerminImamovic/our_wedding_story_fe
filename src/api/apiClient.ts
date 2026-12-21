@@ -47,15 +47,14 @@ export const createWeddingDetails = async (bodyParams: Record<string, any> = {},
   return executeApiCall(url, options);
 }
 
-export const getMyWeddingDetails = async (queryParams: Record<string, string> = {}, bearerToken?: string): Promise<any> => {
+export const getMyWeddingDetails = async (bearerToken?: string): Promise<any> => {
   const url = BASE_URL + '/my-wedding-details';
-  const queryString = new URLSearchParams(queryParams).toString();
   const options: RequestInit = bearerToken ? {
     headers: {
       'Authorization': `Bearer ${bearerToken}`,
     },
   } : {};
-  return executeApiCall(`${url}?${queryString}`, options);
+  return executeApiCall(url, options);
 }
 
 export const getUserImages = async ({ slug, userId }: { slug: string, userId: string }): Promise<any> => {

@@ -97,7 +97,7 @@ const WeddingForm: React.FC = () => {
     queryKey: ['weddingDetails', { email: formData.email }],
     queryFn: async () => {
       const token = await getToken();
-      return getMyWeddingDetails({ email: formData.email }, token || undefined);
+      return getMyWeddingDetails(token || undefined);
     },
     enabled: !!formData.email && isClientReady, // Only run query when email is available and client is ready
   });
