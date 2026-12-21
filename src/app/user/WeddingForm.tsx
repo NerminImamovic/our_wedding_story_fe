@@ -8,6 +8,48 @@ import { createWeddingDetails, getMyWeddingDetails } from '../../api/apiClient';
 import { uploadCoverImage } from '../actions/uploadImages';
 import { useAuth, useUser as useClerkUser } from '@clerk/nextjs';
 import { useUser } from './UserContext';
+import { useLang } from '@/contexts/LangContext';
+
+const COPY = {
+  bs: {
+    bride: 'Ime mlade',
+    bridePlaceholder: 'Unesite ime mlade',
+    groom: 'Ime mladoženje',
+    groomPlaceholder: 'Unesite ime mladoženje',
+    date: 'Datum vjenčanja',
+    cover: 'Slika naslovnice',
+    welcome: 'Poruka dobrodošlice',
+    welcomePlaceholder: 'Unesite poruku dobrodošlice',
+    email: 'Email adresa',
+    slug: 'URL Slug',
+    slugHint: 'Ovo će biti automatski generisano iz vaših imena i datuma vjenčanja',
+    save: 'Spremi podatke o vjenčanju',
+    saving: 'Spremanje...',
+    uploadSuccess: 'Slika naslovnice uspješno učitana!',
+    uploadFail: 'Neuspješno učitavanje slike naslovnice. Pokušajte ponovo.',
+    uploadError: 'Učitavanje neuspješno. Pokušajte ponovo.',
+    loading: 'Učitavanje...',
+  },
+  en: {
+    bride: 'Bride\'s name',
+    bridePlaceholder: 'Enter bride\'s name',
+    groom: 'Groom\'s name',
+    groomPlaceholder: 'Enter groom\'s name',
+    date: 'Wedding date',
+    cover: 'Cover image',
+    welcome: 'Welcome message',
+    welcomePlaceholder: 'Enter welcome message',
+    email: 'Email address',
+    slug: 'URL Slug',
+    slugHint: 'This will be automatically generated from your names and wedding date',
+    save: 'Save wedding details',
+    saving: 'Saving...',
+    uploadSuccess: 'Cover image uploaded successfully!',
+    uploadFail: 'Failed to upload cover image. Please try again.',
+    uploadError: 'Upload failed. Please try again.',
+    loading: 'Loading...',
+  },
+}
 
 const generateSlug = (bride: string, groom: string, date: string): string => {
   const formattedDate = new Date(date).toISOString().split('T')[0];
@@ -31,6 +73,8 @@ const WeddingForm: React.FC = () => {
   const { getToken, userId } = useAuth();
   const { user, isLoaded, isSignedIn } = useClerkUser();
   const { setSlug, setEmail, email } = useUser();
+  const { lang } = useLang();
+  const t = COPY[lang];
 
   // Set client-side rendering flag
   useEffect(() => {
@@ -129,15 +173,15 @@ const WeddingForm: React.FC = () => {
           const result = await uploadCoverImage(formDataToUpload);
           
           if (result.success) {
-            setUploadStatus('Slika naslovnice uspješno učitana!');
+            setUploadStatus(t.uploadSuccess);
             coverImageUrl = result.url || '';
-            
+
             const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
             if (fileInput) {
               fileInput.value = '';
             }
           } else {
-            setUploadStatus('Neuspješno učitavanje slike naslovnice. Pokušajte ponovo.');
+            setUploadStatus(t.uploadFail);
             return;
           }
         }
@@ -160,7 +204,7 @@ const WeddingForm: React.FC = () => {
         setEmail(formData.email);
       } catch (error) {
         console.error('Upload error:', error);
-        setUploadStatus('Učitavanje neuspješno. Pokušajte ponovo.');
+        setUploadStatus(t.uploadError);
       } finally {
         setUploading(false);
       }
@@ -172,7 +216,7 @@ const WeddingForm: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center p-8">
         <div className="w-16 h-16 border-4 border-t-4 border-t-transparent border-gold-300 rounded-full animate-spin mb-4"></div>
-        <p className="text-gray-600 font-medium animate-pulse italic">Učitavanje...</p>
+        <p className="text-gray-600 font-medium animate-pulse italic">{t.loading}</p>
       </div>
     );
   }
@@ -181,7 +225,7 @@ const WeddingForm: React.FC = () => {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Ime mlade
+          {t.bride}
         </label>
         <input
           type="text"
@@ -189,14 +233,14 @@ const WeddingForm: React.FC = () => {
           value={formData.bride || ''}
           onChange={handleInputChange}
           className="block w-full p-4 text-gray-900 border border-gold-200 rounded-xl bg-white text-lg focus:ring-2 focus:ring-gold-300 focus:border-gold-400 transition-all duration-200 shadow-sm hover:shadow-md"
-          placeholder="Unesite ime mlade"
+          placeholder={t.bridePlaceholder}
           required
         />
       </div>
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Ime mladoženje
+          {t.groom}
         </label>
         <input
           type="text"
@@ -204,14 +248,14 @@ const WeddingForm: React.FC = () => {
           value={formData.groom || ''}
           onChange={handleInputChange}
           className="block w-full p-4 text-gray-900 border border-gold-200 rounded-xl bg-white text-lg focus:ring-2 focus:ring-gold-300 focus:border-gold-400 transition-all duration-200 shadow-sm hover:shadow-md"
-          placeholder="Unesite ime mladoženje"
+          placeholder={t.groomPlaceholder}
           required
         />
       </div>
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Datum vjenčanja
+          {t.date}
         </label>
         <input
           type="date"
@@ -225,14 +269,14 @@ const WeddingForm: React.FC = () => {
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Slika naslovnice
+          {t.cover}
         </label>
         {isClientReady && (formData.coverImageUrl || formData.coverImage) && (
           <div className="mb-4">
             <div className="relative w-full h-120 overflow-hidden rounded-xl border-2 border-gold-200 shadow-md">
-              <img 
-                src={formData.coverImage ? URL.createObjectURL(formData.coverImage) : (formData.coverImageUrl || '/placeholder-image.jpg')} 
-                alt="Pregled naslovnice" 
+              <img
+                src={formData.coverImage ? URL.createObjectURL(formData.coverImage) : (formData.coverImageUrl || '/placeholder-image.jpg')}
+                alt="Cover preview"
                 className="object-cover w-full h-full"
               />
               <div className="absolute inset-0 border border-gold-300 rounded-xl m-1 pointer-events-none opacity-0 hover:opacity-100 transition-opacity duration-300"></div>
@@ -250,7 +294,7 @@ const WeddingForm: React.FC = () => {
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Poruka dobrodošlice
+          {t.welcome}
         </label>
         <input
           type="text"
@@ -258,14 +302,14 @@ const WeddingForm: React.FC = () => {
           value={formData.welcomeMessage || ''}
           onChange={handleInputChange}
           className="block w-full p-4 text-gray-900 border border-gold-200 rounded-xl bg-white text-lg focus:ring-2 focus:ring-gold-300 focus:border-gold-400 transition-all duration-200 shadow-sm hover:shadow-md"
-          placeholder="Unesite poruku dobrodošlice"
+          placeholder={t.welcomePlaceholder}
           required
         />
       </div>
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          Email adresa
+          {t.email}
         </label>
         <input
           type="email"
@@ -281,7 +325,7 @@ const WeddingForm: React.FC = () => {
 
       <div>
         <label className="block mb-3 text-lg font-medium text-gray-700 tracking-wide">
-          URL Slug
+          {t.slug}
         </label>
         <input
           type="text"
@@ -292,7 +336,7 @@ const WeddingForm: React.FC = () => {
           className="block w-full p-4 text-gray-600 border border-gold-200 rounded-xl bg-gray-50 text-lg cursor-not-allowed"
           required
         />
-        <p className="mt-2 text-sm text-gray-500 italic">Ovo će biti automatski generisano iz vaših imena i datuma vjenčanja</p>
+        <p className="mt-2 text-sm text-gray-500 italic">{t.slugHint}</p>
       </div>
 
       <button
@@ -303,10 +347,10 @@ const WeddingForm: React.FC = () => {
         {uploading ? (
           <div className="flex items-center justify-center">
             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
-            <span>Spremanje...</span>
+            <span>{t.saving}</span>
           </div>
         ) : (
-          'Spremi podatke o vjenčanju'
+          t.save
         )}
       </button>
       

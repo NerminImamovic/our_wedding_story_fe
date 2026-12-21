@@ -11,6 +11,56 @@ import {
   type EntitlementInfo,
 } from '@/lib/creem';
 import WeddingPackageStatus from './WeddingPackageStatus';
+import { useLang } from '@/contexts/LangContext';
+
+const COPY = {
+  bs: {
+    loading: 'Učitavanje...',
+    confirmingTitle: 'Potvrđujemo vašu uplatu',
+    confirmingDesc: 'Čekamo potvrdu od Creem-a. Ovo obično traje ispod jedne minute.',
+    checkCount: (cur: number, max: number) => `Provjera ${cur} / ${max}`,
+    delayedTitle: 'Traje malo duže nego obično',
+    delayedDesc: 'Uplata je vjerovatno uspjela, ali potvrda kasni. Kliknite dugme ispod da provjerite ručno ili nas kontaktirajte ako problem potraje.',
+    checkAgain: 'Provjeri ponovo',
+    payOnce: 'Jednokratno plaćanje',
+    activateTitle: 'Aktivirajte vaše vjenčanje',
+    activateDesc: (price: string) => `Platite jednom — bez pretplate i automatskih naplata. Odmah dobijate stranicu za goste, QR kod i backup na Google Drive.`,
+    features: (days: string) => [
+      'Jednokratna kupovina — nema mjesečne pretplate',
+      'Personalizirana stranica i QR za goste',
+      'Neograničen upload gostiju tokom trajanja paketa',
+      'Google Drive sync i vaša galerija',
+      `Pristup važi ${days} od dana kupovine`,
+    ],
+    buyLoading: 'Učitavanje...',
+    buyBtn: (price: string) => `Kupi paket — ${price}`,
+    buyBtnDefault: 'Kupi paket (jednokratno)',
+    paymentVia: 'Plaćanje preko Creem-a. Sigurno i bez automatskog obnavljanja.',
+  },
+  en: {
+    loading: 'Loading...',
+    confirmingTitle: 'Confirming your payment',
+    confirmingDesc: 'Waiting for Creem confirmation. This usually takes under a minute.',
+    checkCount: (cur: number, max: number) => `Check ${cur} / ${max}`,
+    delayedTitle: 'Taking a little longer than usual',
+    delayedDesc: 'The payment likely succeeded but confirmation is delayed. Click below to check manually or contact us if the issue persists.',
+    checkAgain: 'Check again',
+    payOnce: 'One-time payment',
+    activateTitle: 'Activate your wedding',
+    activateDesc: (price: string) => `Pay once — no subscription or automatic renewals. You immediately get a guest page, QR code, and Google Drive backup.`,
+    features: (days: string) => [
+      'One-time purchase — no monthly subscription',
+      'Personalised guest page and QR code',
+      'Unlimited guest uploads for the duration of the package',
+      'Google Drive sync and your gallery',
+      `Access valid for ${days} from purchase date`,
+    ],
+    buyLoading: 'Loading...',
+    buyBtn: (price: string) => `Buy package — ${price}`,
+    buyBtnDefault: 'Buy package (one-time)',
+    paymentVia: 'Payment via Creem. Secure and no automatic renewals.',
+  },
+}
 
 type PaymentGateProps = {
   children: React.ReactNode;
@@ -26,6 +76,8 @@ export default function PaymentGate({ children }: PaymentGateProps) {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { lang } = useLang();
+  const t = COPY[lang];
 
   const email =
     user?.primaryEmailAddress?.emailAddress ?? user?.emailAddresses?.[0]?.emailAddress ?? '';
@@ -122,7 +174,7 @@ export default function PaymentGate({ children }: PaymentGateProps) {
   if (!isLoaded || isLoading) {
     return (
       <div className="flex items-center justify-center py-16">
-        <p className="text-gray-500">Učitavanje...</p>
+        <p className="text-gray-500">{t.loading}</p>
       </div>
     );
   }
@@ -150,30 +202,29 @@ export default function PaymentGate({ children }: PaymentGateProps) {
                 <div className="w-10 h-10 rounded-full border-4 border-gold/30 border-t-gold animate-spin" />
               </div>
               <h2 className="font-display text-2xl text-wine mb-3 tracking-wide">
-                Potvrđujemo vašu uplatu
+                {t.confirmingTitle}
               </h2>
               <p className="text-charcoal-soft text-sm mb-6 leading-relaxed">
-                Čekamo potvrdu od Creem-a. Ovo obično traje ispod jedne minute.
+                {t.confirmingDesc}
               </p>
               <p className="text-xs text-charcoal-soft/60">
-                Provjera {Math.min(pollCount + 1, MAX_POLL)} / {MAX_POLL}
+                {t.checkCount(Math.min(pollCount + 1, MAX_POLL), MAX_POLL)}
               </p>
             </>
           ) : (
             <>
               <h2 className="font-display text-2xl text-wine mb-3 tracking-wide">
-                Traje malo duže nego obično
+                {t.delayedTitle}
               </h2>
               <p className="text-charcoal-soft text-sm mb-6 leading-relaxed">
-                Uplata je vjerovatno uspjela, ali potvrda kasni. Kliknite dugme ispod da
-                provjerite ručno ili nas kontaktirajte ako problem potraje.
+                {t.delayedDesc}
               </p>
               <button
                 type="button"
                 onClick={handleManualCheck}
                 className="btn-wedding"
               >
-                Provjeri ponovo
+                {t.checkAgain}
               </button>
             </>
           )}
@@ -188,27 +239,20 @@ export default function PaymentGate({ children }: PaymentGateProps) {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="rounded-2xl shadow-card p-8 border-2 border-gold/25 text-center bg-wedding-pricing">
-        <p className="section-label mb-2">Jednokratno plaćanje</p>
+        <p className="section-label mb-2">{t.payOnce}</p>
         <h2 className="font-display text-3xl text-wine mb-3 tracking-wide">
-          Aktivirajte vaše vjenčanje
+          {t.activateTitle}
         </h2>
         <div className="gold-divider-wide mb-4" />
         <p className="text-charcoal-soft mb-2 leading-relaxed">
-          Platite <strong className="text-wine">jednom</strong> — bez pretplate i automatskih naplata. Odmah dobijate
-          stranicu za goste, QR kod i backup na Google Drive.
+          {t.activateDesc(displayPrice ?? '')}
         </p>
         {displayPrice && (
           <p className="text-2xl font-display text-gold-dark mb-4">{displayPrice}</p>
         )}
 
         <ul className="text-left text-charcoal-soft space-y-2 mb-8 pl-2">
-          {[
-            'Jednokratna kupovina — nema mjesečne pretplate',
-            'Personalizirana stranica i QR za goste',
-            'Neograničen upload gostiju tokom trajanja paketa',
-            'Google Drive sync i vaša galerija',
-            `Pristup važi ${accessDaysLabel} od dana kupovine`,
-          ].map((item) => (
+          {t.features(accessDaysLabel).map((item) => (
             <li key={item} className="flex items-start gap-2 text-sm">
               <span className="text-gold mt-0.5">✓</span>
               {item}
@@ -223,10 +267,10 @@ export default function PaymentGate({ children }: PaymentGateProps) {
           className="btn-wedding disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {checkoutLoading
-            ? 'Učitavanje...'
+            ? t.buyLoading
             : displayPrice
-              ? `Kupi paket — ${displayPrice}`
-              : 'Kupi paket (jednokratno)'}
+              ? t.buyBtn(displayPrice)
+              : t.buyBtnDefault}
         </button>
 
         {checkoutError && (
@@ -234,7 +278,7 @@ export default function PaymentGate({ children }: PaymentGateProps) {
         )}
 
         <p className="text-xs text-charcoal-soft mt-4">
-          Plaćanje preko Creem-a. Sigurno i bez automatskog obnavljanja.
+          {t.paymentVia}
         </p>
       </div>
     </div>
